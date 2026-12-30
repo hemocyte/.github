@@ -18,8 +18,8 @@ def gh(*args):
     return subprocess.run(["gh", *args], check=True, stdout=subprocess.PIPE, text=True).stdout
 
 
-def decide(run, jobs, messages, newest):
-    """Whether to restart a run, and why. `messages` gives those of a job, and `newest` the last run for the same branch."""
+def decide(run, jobs, messages, latest):
+    """Whether to restart a run, and why. `messages` gives those of a job, and `latest` the last runs for the same branch."""
     if run["status"] != "completed":
         return False, "it hasn't finished"
     stopped = [j for j in jobs if j["conclusion"] not in ("success", "skipped", "neutral") and j["name"] != SUMMARY]
@@ -30,8 +30,9 @@ def decide(run, jobs, messages, newest):
             return False, f"{job['name']!r} stopped for another reason"
     if run["run_attempt"] >= MOST_ATTEMPTS:
         return False, f"this was attempt {run['run_attempt']}, and GitHub still had no machine"
-    # Only the last run of a pull request counts, and an older one would cancel it.
-    if run["event"] == "pull_request" and newest() != run["id"]:
+    # Only the last run of a pull request counts, and an older one would cancel it. GitHub sorts the runs by the
+    # second they began in, and one push by an App can begin two in the same second, so their numbers decide.
+    if run["event"] == "pull_request" and any(r["run_number"] > run["run_number"] for r in latest()):
         return False, "the pull request has a newer run"
     return True, f"GitHub had no machine for {', '.join(j['name'] for j in stopped)}"
 
@@ -55,12 +56,12 @@ def main():
     def messages(job):
         return [a["message"] or "" for a in json.loads(gh("api", f"repos/{repo}/check-runs/{job['id']}/annotations"))]
 
-    def newest():
-        found = gh("api", "--method", "GET", f"repos/{repo}/actions/workflows/{run['workflow_id']}/runs", "-F", "per_page=1",
+    def latest():
+        found = gh("api", "--method", "GET", f"repos/{repo}/actions/workflows/{run['workflow_id']}/runs", "-F", "per_page=20",
                    "-f", "event=pull_request", "-f", f"branch={run['head_branch']}")
-        return json.loads(found)["workflow_runs"][0]["id"]
+        return json.loads(found)["workflow_runs"]
 
-    restart, why = decide(run, jobs, messages, newest)
+    restart, why = decide(run, jobs, messages, latest)
     print(f"{'restarting' if restart else 'leaving'} attempt {run['run_attempt']} of {run['name']} {run['id']}: {why}")
     if restart and not options.dry_run:
         gh("run", "rerun", str(run["id"]), "--failed", "--repo", repo)

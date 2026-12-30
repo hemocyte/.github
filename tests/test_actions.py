@@ -29,20 +29,23 @@ class Title(unittest.TestCase):
 class Restart(unittest.TestCase):
     decide = staticmethod(load("actions/restart-run/restart-run").decide)
 
-    def run_with(self, *conclusions, message="The job was not acquired by Runner of type hosted", newest=1, **changes):
-        run = {"id": 1, "status": "completed", "run_attempt": 1, "event": "push", **changes}
+    def run_with(self, *conclusions, message="The job was not acquired by Runner of type hosted", numbers=(1,), **changes):
+        run = {"id": 1, "run_number": 1, "status": "completed", "run_attempt": 1, "event": "push", **changes}
         jobs = [{"name": name, "conclusion": conclusion} for name, conclusion in conclusions]
-        return self.decide(run, jobs, lambda job: [message], lambda: newest)[0]
+        return self.decide(run, jobs, lambda job: [message], lambda: [{"run_number": n} for n in numbers])[0]
 
     def test_no_machine(self):
         self.assertTrue(self.run_with(("mac", "cancelled"), ("linux", "success"), ("CI passed", "failure")))
         self.assertTrue(self.run_with(("mac", "failure"), run_attempt=5))
         self.assertTrue(self.run_with(("mac", "failure"), event="pull_request"))
+        # GitHub can list the older one first, if both began in the same second.
+        self.assertTrue(self.run_with(("mac", "cancelled"), event="pull_request", run_number=2, numbers=(1, 2)))
 
     def test_leaves_alone(self):
         self.assertFalse(self.run_with(("mac", "failure"), message="Process completed with exit code 1."))
         self.assertFalse(self.run_with(("mac", "failure"), run_attempt=6))
-        self.assertFalse(self.run_with(("mac", "failure"), event="pull_request", newest=2))
+        self.assertFalse(self.run_with(("mac", "failure"), event="pull_request", numbers=(2, 1)))
+        self.assertFalse(self.run_with(("mac", "failure"), event="pull_request", numbers=(1, 2)))
         self.assertFalse(self.run_with(("mac", "failure"), status="in_progress"))
         self.assertFalse(self.run_with(("mac", "success")))
 
