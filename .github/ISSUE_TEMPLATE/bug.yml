@@ -1,0 +1,24 @@
+name: A problem
+description: Something goes wrong, such as a wrong result, a crash or slowness
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: How to make it happen
+      description: The command, and the file if there is one. Leave out anything private.
+    validations:
+      required: true
+  - type: textarea
+    id: versions
+    attributes:
+      label: Version
+      description: The version of the program, and your system.
+      render: text
+    validations:
+      required: true

@@ -1,0 +1,51 @@
+# Shared setup of Hemocyte
+
+This repository has what the repositories of [Hemocyte](https://github.com/hemocyte) share. It's public because
+GitHub needs that for the default files, and for actions that public repositories use.
+
+## Actions
+
+| Action | What it does |
+| --- | --- |
+| [setup-blood](actions/setup-blood) | Installs the version of Blood that `workspace.blood` names, on Linux and macOS |
+| [check-title](actions/check-title) | Fails if the title of a pull request isn't a conventional commit |
+| [release-please](actions/release-please) | Keeps the pull request of a release, makes the tag, and finds the draft to add files to |
+| [restart-run](actions/restart-run) | Restarts jobs that failed only because GitHub had no machine free |
+
+Use them by the full commit of a release, as GitHub requires here. Dependabot opens pull requests for newer ones.
+
+```yaml
+- uses: hemocyte/.github/actions/check-title@0123456789abcdef0123456789abcdef01234567 # v0.1.0
+```
+
+They're actions and not whole workflows, so the jobs keep their names, permissions and environments in the
+repository that uses them.
+
+## Default files
+
+GitHub shows these in every repository that has none of its own: [CONTRIBUTING.md](CONTRIBUTING.md),
+[SECURITY.md](SECURITY.md), the [pull request template](.github/pull_request_template.md) and the
+[issue forms](.github/ISSUE_TEMPLATE). One issue form in a repository replaces all the forms here.
+[profile/README.md](profile/README.md) is the page of the organization.
+
+GitHub doesn't pass on licenses, workflows, `dependabot.yml` or settings.
+
+## Settings
+
+`scripts/settings` shows how the settings on GitHub differ from the ones it has, and changes them with `--apply`.
+[settings.toml](settings.toml) lists the repositories.
+
+To add a repository:
+
+1. Add it to `settings.toml`.
+2. Give it a workflow with a job named `CI passed`, which is the only check that `main` requires. The one in
+   [ci.yml](.github/workflows/ci.yml) shows how. Without such a job, no pull request can be merged.
+3. Make it public. On GitHub's free plan, private repositories have no rulesets.
+4. Run `scripts/settings NAME --apply`.
+5. For releases, follow [docs/releasing.md](docs/releasing.md).
+
+## Work on this repository
+
+`scripts/check` runs the tests and checks the workflows. It needs Linux on x86-64 and Python 3.11 or newer.
+
+The code is under the [MIT license](LICENSE).

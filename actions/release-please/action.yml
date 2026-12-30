@@ -1,0 +1,25 @@
+name: Release pull request, tag and draft
+description: >-
+  Runs release-please. When the pull request of a release was merged, that makes the tag and a release.
+  The output says if there's a draft for this commit, which later jobs can add files to and publish.
+inputs:
+  token:
+    description: >-
+      A token that can write contents, issues and pull requests, from the GitHub App of the repository.
+      A pull request made with the workflow's own token wouldn't start CI.
+    required: true
+outputs:
+  tag:
+    description: The tag of the draft release of this commit, or nothing.
+    value: ${{ steps.draft.outputs.tag }}
+runs:
+  using: composite
+  steps:
+    - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+      with:
+        token: ${{ inputs.token }}
+    - id: draft
+      shell: bash
+      run: '"$GITHUB_ACTION_PATH/find-draft"'
+      env:
+        GH_TOKEN: ${{ inputs.token }}

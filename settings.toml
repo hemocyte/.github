@@ -1,0 +1,14 @@
+# The repositories that scripts/settings looks after. The settings themselves are in the script, because
+# they're the same for all of them.
+
+[".github"]
+description = "Shared actions, settings and community files for the repositories of Hemocyte."
+topics = ["blood", "github-actions"]
+
+[limulus]
+description = "Finds mistakes in shell scripts. A fast port of ShellCheck to Blood, as a program and a library."
+topics = ["blood", "cli", "linter", "shell", "shellcheck", "static-analysis"]
+
+[pagurus]
+description = "Finds mistakes and bad practices in Dockerfiles. A fast port of hadolint to Blood, with the shell checks built in."
+topics = ["blood", "cli", "docker", "dockerfile", "hadolint", "linter", "static-analysis"]

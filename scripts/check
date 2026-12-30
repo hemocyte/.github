@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Runs the tests, and checks the workflows, actions and scripts. scripts/setup gets the tools.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+root=$PWD
+[ -x .tools/bin/zizmor ] || scripts/setup
+python3 -m unittest discover --start-directory tests
+# actionlint 1.7.12 doesn't know two newer things in GitHub's documentation. One is `queue`. The other
+# is `$/`, which names a file of this repository as `./` does, so it gets a copy with that.
+work=$(mktemp -d)
+trap 'rm -r "$work"' EXIT
+mkdir "$work/.git"
+cp -R .github actions "$work"
+sed -i 's#uses: \$/#uses: ./#' "$work"/.github/workflows/*.yml
+(cd "$work" && "$root/.tools/bin/actionlint" -shellcheck "$root/.tools/bin/shellcheck" \
+  -ignore 'unexpected key "queue" for "concurrency" section')
+.tools/bin/zizmor --quiet --offline --persona pedantic .github actions
+grep --recursive --files-with-matches --null '^#!/usr/bin/env bash' actions scripts | xargs -0 .tools/bin/shellcheck
+echo "everything is fine"

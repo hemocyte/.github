@@ -1,0 +1,12 @@
+name: Restart jobs that got no machine
+description: >-
+  Restarts the run that a workflow_run event is about, if its jobs only failed because GitHub had no machine free.
+  The job needs the permissions actions: write and checks: read.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: '"$GITHUB_ACTION_PATH/restart-run" "$RUN"'
+      env:
+        GH_TOKEN: ${{ github.token }}
+        RUN: ${{ github.event.workflow_run.id }}

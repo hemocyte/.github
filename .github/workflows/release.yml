@@ -1,0 +1,41 @@
+name: Release
+
+# release-please keeps a pull request with the next version. When that's merged, it makes the tag and the
+# release. docs/releasing.md has more.
+on:
+  push:
+    branches: [main]
+  # For the first time, when there's an App but nothing new on main.
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  release-please:
+    name: Release pull request, tag and release
+    # The variable is there once the GitHub App is.
+    if: >-
+      github.repository == 'hemocyte/.github' && github.ref == 'refs/heads/main' &&
+      vars.RELEASE_APP_CLIENT_ID != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # Only main can use it, and the App only trusts this workflow in it.
+    environment: release
+    permissions:
+      id-token: write # to log in as the App
+    steps:
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        id: app
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          permission-contents: write
+          permission-issues: write
+          permission-pull-requests: write
+      - uses: $/actions/release-please
+        with:
+          token: ${{ steps.app.outputs.token }}

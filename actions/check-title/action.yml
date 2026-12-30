@@ -1,0 +1,9 @@
+name: Check the title of a pull request
+description: Fails if the title isn't a conventional commit. For a job that runs on pull requests, also when they're edited.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: '"$GITHUB_ACTION_PATH/check-title" "$TITLE"'
+      env:
+        TITLE: ${{ github.event.pull_request.title }}

@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Installs the version of Blood that workspace.blood names in ~/.blood, with Blood's own install script.
+# That checks the SHA-256 of what it downloads, and this checks the script. A newer version of Blood
+# only needs a newer script if the way it's packed changes.
+set -euo pipefail
+commit=c3b7430d145ebedb7248e0b92a86780d14c8c211 # v0.0.28
+sum=29e42b571c5a519500dd65a94a285d20ade25f9a953f78c935f139309b526251
+
+version=$(sed -n 's/.*toolchain: "\(.*\)".*/\1/p' workspace.blood)
+script=$RUNNER_TEMP/install.sh
+curl --fail --silent --show-error --location --retry 3 --output "$script" \
+  "https://raw.githubusercontent.com/anomalyco/blood/$commit/tools/install/install.sh"
+echo "$sum  $script" | sha256sum --check
+sh "$script" --version "$version" --root "$HOME/.blood"
+echo "$HOME/.blood/bin" >> "$GITHUB_PATH"

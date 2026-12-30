@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  pull_request:
+    # `edited` is for the title.
+    types: [opened, synchronize, reopened, edited]
+  push:
+    branches: [main]
+
+permissions: {}
+
+defaults:
+  run:
+    # Unlike the default, this fails when any command in a pipe does.
+    shell: bash
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: Check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: scripts/check
+
+  # `$/` is this repository at this commit, so these jobs try the actions as they are in the pull request.
+  blood:
+    name: Blood on ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm, macos-15]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    permissions: {}
+    steps:
+      # Not the version of the action itself, because that has to work for others too.
+      - run: 'echo "Workspace { toolchain: \"$VERSION\" }" > workspace.blood'
+        env:
+          VERSION: 0.0.27
+      - uses: $/actions/setup-blood
+      - run: |
+          version=$(blood --version)
+          echo "$version"
+          [[ "$version" == "blood 0.0.27 "* ]]
+
+  title:
+    name: Title of the pull request
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - uses: $/actions/check-title
+
+  # The only check that main requires. A job that was skipped counts as passed on GitHub, so this
+  # says which ones may be skipped.
+  passed:
+    name: CI passed
+    if: always()
+    needs: [check, blood, title]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - env:
+          RESULTS: ${{ toJSON(needs) }}
+          PULL_REQUEST: ${{ github.event_name == 'pull_request' }}
+        run: |
+          status=0
+          expect() { # job, whether it had to run
+            result=$(jq --raw-output --arg job "$1" '.[$job].result' <<< "$RESULTS")
+            if [ "$2" = true ]; then wanted=success; else wanted=skipped; fi
+            echo "$1: $result, should be $wanted"
+            if [ "$result" != "$wanted" ]; then status=1; fi
+          }
+          expect check true
+          expect blood true
+          expect title "$PULL_REQUEST"
+          exit "$status"
