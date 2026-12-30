@@ -5,6 +5,7 @@ This is for the repositories of Hemocyte that have no `CONTRIBUTING.md` of their
 - For a mistake, open an issue with what you did, what happened and what you expected.
 - For a larger change, open an issue first, so that nobody does work that doesn't fit.
 - Report a security problem [in private](SECURITY.md).
+- The [code of conduct](CODE_OF_CONDUCT.md) counts everywhere here.
 
 ## Pull requests
 

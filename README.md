@@ -23,9 +23,10 @@ repository that uses them.
 
 ## Default files
 
-GitHub shows these in every repository that has none of its own: [CONTRIBUTING.md](CONTRIBUTING.md),
-[SECURITY.md](SECURITY.md), the [pull request template](.github/pull_request_template.md) and the
-[issue forms](.github/ISSUE_TEMPLATE). One issue form in a repository replaces all the forms here.
+GitHub shows these in every repository that has none of its own: the [code of conduct](CODE_OF_CONDUCT.md),
+[CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), the
+[pull request template](.github/pull_request_template.md) and the [issue forms](.github/ISSUE_TEMPLATE). One issue
+form in a repository replaces all the forms here.
 [profile/README.md](profile/README.md) is the page of the organization.
 
 GitHub doesn't pass on licenses, workflows, `dependabot.yml` or settings.
