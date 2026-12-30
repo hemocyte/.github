@@ -21,7 +21,10 @@ An owner of the organization sets it up, in this order:
 4. Under "Credentials" and "Workload federation", add a policy with these values:
    - the repository, the workflow file `.github/workflows/release.yml` and the branch `main`
    - the events `push` and `workflow_dispatch`, and no others
-   - the claim `environment` with the value `release`
+   - the claim `environment_node_id` with the ID of the environment `release`, because the form doesn't offer
+     `environment`: `gh api repos/hemocyte/NAME/environments/release --jq .node_id`
+
+   If somebody deletes the environment and makes it again, it gets a new ID, and the policy needs that one.
 5. Set the variable `RELEASE_APP_ID` to the App ID: `gh variable set RELEASE_APP_ID --repo hemocyte/NAME --body ID`
 6. Run `scripts/settings NAME --apply` again. Now it also lets the App make tags. Without this, the first
    release fails.
