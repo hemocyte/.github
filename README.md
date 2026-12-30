@@ -38,9 +38,10 @@ GitHub doesn't pass on licenses, workflows, `dependabot.yml` or settings.
 
 To add a repository:
 
-1. Add it to `settings.toml`.
-2. Give it a workflow with a job named `CI passed`, which is the only check that `main` requires. The one in
-   [ci.yml](.github/workflows/ci.yml) shows how. Without such a job, no pull request can be merged.
+1. Make it from the [template](https://github.com/hemocyte/template), which has CI, releases and the files that
+   GitHub doesn't pass on. For a repository that exists already, copy them from there. It needs a job named
+   `CI passed`, which is the only check that `main` requires. Without such a job, no pull request can be merged.
+2. Add it to `settings.toml`.
 3. Make it public. On GitHub's free plan, private repositories have no rulesets.
 4. Run `scripts/settings NAME --apply`.
 5. For releases, follow [docs/releasing.md](docs/releasing.md).
