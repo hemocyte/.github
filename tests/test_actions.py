@@ -1,5 +1,6 @@
 """Tests for the scripts in the actions, and for scripts/settings. They don't use GitHub."""
-import importlib.machinery, importlib.util, pathlib, subprocess, sys, unittest
+import contextlib, importlib.machinery, importlib.util, io, pathlib, subprocess, sys, unittest
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.dont_write_bytecode = True
@@ -68,9 +69,54 @@ class Settings(unittest.TestCase):
     def test_a_repository_without_an_app(self):
         about = {"description": "", "topics": []}
         for app, makers in ((None, 1), (5, 2)):
-            by_name = {name: values for name, _, _, values in self.settings.for_repo("x", about, 1, app, 17)}
+            by_name = {name: values for name, _, _, values in self.settings.for_repo("x", about, app)}
             self.assertEqual(len(by_name["ruleset who makes release tags"]["bypass_actors"]), makers)
             self.assertEqual(by_name["ruleset main"]["bypass_actors"], [])
+
+    def test_security_goes_in_one_request(self):
+        attached, sent = {"b"}, []
+
+        def api(method, path, body=None):
+            if method == "POST":
+                sent.append((path, body))
+                attached.update("abc")
+                return {}
+            name = path.split("/")[2]
+            return {"status": "attaching", "configuration": {"id": 17}} if name in attached else {}
+
+        repos = {"a": 1, "b": 2, "c": 3}
+        with mock.patch.object(self.settings, "api", api), contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(self.settings.secure(repos, 17, False), 2)
+            self.assertEqual(sent, [])
+            self.assertEqual(self.settings.secure(repos, 17, True), 0)
+            self.assertEqual(self.settings.secure(repos, 17, True), 0)
+        self.assertEqual(sent, [("orgs/hemocyte/code-security/configurations/17/attach", {"scope": "selected", "selected_repository_ids": [1, 3]})])
+
+    def test_order_of_changes(self):
+        """Applies everything to an organization that has nothing, without GitHub."""
+        writes = []
+
+        def api(method, path, body=None):
+            if method != "GET":
+                writes.append((method, path))
+                return {}
+            if path.endswith("/code-security/configurations"):
+                return [{"id": 17, "name": self.settings.SECURITY}]
+            if path.count("/") == 2 and path.startswith("repos/"):
+                return {"id": 1}
+            if "/rulesets" in path or path.endswith("/defaults"):
+                return []
+            if path.endswith("/code-security-configuration"):
+                return {}
+            raise self.settings.Missing(path)
+
+        with mock.patch.object(self.settings, "api", api), mock.patch.object(sys, "argv", ["settings", "org", "limulus", "pagurus", "--apply"]), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(self.settings.main(), 1)
+        self.assertEqual([path for _, path in writes if path.endswith("/attach")], [writes[-1][1]])
+        self.assertEqual(sum(path.endswith("/rulesets") for _, path in writes), 6)
+        permissions = [path for _, path in writes if path.startswith("orgs/hemocyte/actions/permissions")]
+        self.assertEqual(permissions[:2], ["orgs/hemocyte/actions/permissions", "orgs/hemocyte/actions/permissions/selected-actions"])
 
 
 if __name__ == "__main__":

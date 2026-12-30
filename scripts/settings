@@ -48,7 +48,7 @@ def for_org(security):
     ]
 
 
-def for_repo(name, about, number, app, security):
+def for_repo(name, about, app):
     repo = f"repos/{ORG}/{name}"
     makers = [OWNER] + ([{"actor_type": "Integration", "actor_id": app, "bypass_mode": "always"}] if app else [])
     return [
@@ -61,8 +61,6 @@ def for_repo(name, about, number, app, security):
             "squash_merge_commit_title": "PR_TITLE", "squash_merge_commit_message": "BLANK",
         }),
         ("topics", "PUT", f"{repo}/topics", {"names": about["topics"]}),
-        # Secret scanning, Dependabot alerts, private reports of vulnerabilities, and CodeQL for workflows and Python.
-        ("security", "ATTACH", f"{repo}/code-security-configuration", {"id": security, "repository": number}),
         ("private vulnerability reporting", "PUT", f"{repo}/private-vulnerability-reporting", {"enabled": True}),
         ("Dependabot alerts", "PUT", f"{repo}/vulnerability-alerts", {"enabled": True}),
         ("immutable releases", "PUT", f"{repo}/immutable-releases", {"enabled": True}),
@@ -121,10 +119,6 @@ def read(method, path, values):
         got = api("GET", path)
     except Missing:
         return {}
-    if method == "ATTACH":
-        # The answer is empty if there's none. A setting that somebody changed by hand detaches it.
-        attached = got.get("status") in ("attached", "attaching", "enforced")
-        return {"id": got["configuration"]["id"] if attached else None, "repository": values["repository"]}
     if path.endswith("/vulnerability-alerts"):
         # It answers without a body if they're on, and with 404 if they aren't.
         return {"enabled": True}
@@ -140,8 +134,6 @@ def write(method, path, values):
         api(*(("PUT", f"{path}/{found[values['name']]}") if values["name"] in found else ("POST", path)), values)
     elif method == "DEFAULT":
         api("PUT", f"{path}/{values['id']}/defaults", {"default_for_new_repos": values["for"]})
-    elif method == "ATTACH":
-        api("POST", f"orgs/{ORG}/code-security/configurations/{values['id']}/attach", {"scope": "selected", "selected_repository_ids": [values["repository"]]})
     else:
         # A place that's only on or off takes no body.
         api(method, path, None if values == {"enabled": True} else values)
@@ -185,6 +177,31 @@ def go_through(settings, apply):
     return sum(bool(different) for _, different in compared)
 
 
+def secure(repos, security, apply):
+    """The same for the security configuration: secret scanning, Dependabot alerts, private reports of
+    vulnerabilities, and CodeQL for workflows and Python. `repos` has the number of each repository.
+
+    It comes after the other settings, because changing one of those by hand can detach it. All repositories go
+    in one request, because GitHub refuses a second one while it still works on the first."""
+    def without():
+        found = []
+        for name in repos:
+            # The answer is empty if there's none.
+            got = api("GET", f"repos/{ORG}/{name}/code-security-configuration")
+            if got.get("status") not in ("attached", "attaching", "enforced") or got["configuration"]["id"] != security:
+                found.append(name)
+        return found
+
+    wrong = without()
+    if apply and wrong:
+        print(f"  changing {', '.join(wrong)}")
+        api("POST", f"orgs/{ORG}/code-security/configurations/{security}/attach", {"scope": "selected", "selected_repository_ids": [repos[name] for name in wrong]})
+        wrong = without()
+    for name in repos:
+        print(f"  differs  {name}: should have {SECURITY!r}" if name in wrong else f"  ok       {name}")
+    return len(wrong)
+
+
 def main():
     repos = tomllib.loads((pathlib.Path(__file__).resolve().parent.parent / "settings.toml").read_text())
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -201,6 +218,7 @@ def main():
         sys.exit(f"settings: there's no security configuration {SECURITY!r}")
     security = found[0]
     wrong = 0
+    numbers = {}
     if "org" in names:
         print(f"{ORG}, the organization")
         wrong += go_through(for_org(security), options.apply)
@@ -208,7 +226,7 @@ def main():
         print(f"\n{ORG}/{name}")
         repo = f"repos/{ORG}/{name}"
         try:
-            number = api("GET", repo)["id"]
+            numbers[name] = api("GET", repo)["id"]
         except Missing:
             print("  missing  it isn't there, or this login can't see it")
             wrong += 1
@@ -218,12 +236,15 @@ def main():
         except Missing:
             app = None
             print("  The variable RELEASE_APP_ID isn't there yet, so no App can make tags")
-        settings = for_repo(name, repos[name], number, app, security)
+        settings = for_repo(name, repos[name], app)
         wrong += go_through(settings, options.apply)
         known = {values["name"] for _, method, _, values in settings if method == "RULESET"}
         for other in sorted(set(rulesets(f"{repo}/rulesets")) - known):
             wrong += 1
             print(f"  differs  there's another ruleset, {other!r}")
+    if numbers:
+        print("\nSecurity configuration of the repositories")
+        wrong += secure(numbers, security, options.apply)
     # So that a repository can't be forgotten.
     if not options.names:
         for name in sorted(r["name"] for page in json.loads(subprocess.run(["gh", "api", "--paginate", "--slurp", f"orgs/{ORG}/repos?per_page=100"], check=True, capture_output=True, text=True).stdout) for r in page):
