@@ -17,3 +17,7 @@ topics = ["blood", "cli", "docker", "dockerfile", "hadolint", "linter", "static-
 description = "A start for new projects in Blood, with CI, releases and the rules of Hemocyte."
 topics = ["blood", "template"]
 template = true
+
+[vein]
+description = "A small, fast terminal for Ubuntu and macOS, written in Blood."
+topics = ["blood", "linux", "macos", "terminal", "terminal-emulator"]
