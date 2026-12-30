@@ -5,6 +5,10 @@
 description = "Shared actions, settings and community files for the repositories of Hemocyte."
 topics = ["blood", "github-actions"]
 
+[birgus]
+description = "A release tool, written in Blood. Checks pull request titles, keeps a release pull request, and makes tags and releases."
+topics = ["blood", "changelog", "cli", "conventional-commits", "github-actions", "release-automation"]
+
 [limulus]
 description = "Finds mistakes in shell scripts. A fast port of ShellCheck to Blood, as a program and a library."
 topics = ["blood", "cli", "linter", "shell", "shellcheck", "static-analysis"]
