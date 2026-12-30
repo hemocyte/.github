@@ -19,7 +19,8 @@ SECURITY = "GitHub recommended"  # A security configuration that GitHub keeps up
 
 CHECK = {"context": "CI passed", "integration_id": 15368}  # From GitHub Actions, and not from another app.
 OWNER = {"actor_type": "RepositoryRole", "actor_id": 5, "bypass_mode": "always"}  # The admins, so only the owner.
-TAGS = {"ref_name": {"include": ["refs/tags/v*"], "exclude": []}}
+# v1.2.3, and cli-v1.2.3 in a repository with several packages.
+TAGS = {"ref_name": {"include": ["refs/tags/v*", "refs/tags/*-v*"], "exclude": []}}
 
 BY_HAND = f"""GitHub has no API for these, so look at them yourself:
   - https://github.com/organizations/{ORG}/settings/interaction_limits
