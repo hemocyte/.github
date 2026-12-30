@@ -78,14 +78,14 @@ class Settings(unittest.TestCase):
 
         def api(method, path, body=None):
             if method == "POST":
-                sent.append((path, body))
-                attached.update("abc")
+                sent.append((path, body))  # GitHub only does it some seconds later.
                 return {}
             name = path.split("/")[2]
             return {"status": "attaching", "configuration": {"id": 17}} if name in attached else {}
 
         repos = {"a": 1, "b": 2, "c": 3}
-        with mock.patch.object(self.settings, "api", api), contextlib.redirect_stdout(io.StringIO()):
+        with mock.patch.object(self.settings, "api", api), \
+                mock.patch.object(self.settings.time, "sleep", lambda _: attached.update("abc")), contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(self.settings.secure(repos, 17, False), 2)
             self.assertEqual(sent, [])
             self.assertEqual(self.settings.secure(repos, 17, True), 0)
@@ -111,7 +111,7 @@ class Settings(unittest.TestCase):
             raise self.settings.Missing(path)
 
         with mock.patch.object(self.settings, "api", api), mock.patch.object(sys, "argv", ["settings", "org", "limulus", "pagurus", "--apply"]), \
-                contextlib.redirect_stdout(io.StringIO()):
+                mock.patch.object(self.settings.time, "sleep"), contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(self.settings.main(), 1)
         self.assertEqual([path for _, path in writes if path.endswith("/attach")], [writes[-1][1]])
         self.assertEqual(sum(path.endswith("/rulesets") for _, path in writes), 6)

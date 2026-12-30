@@ -9,7 +9,7 @@ settings.toml has the repositories. It takes the GitHub CLI, logged in as an own
 The App for releases can only make tags after its ID is in the variable RELEASE_APP_ID of the repository.
 docs/releasing.md has more about the App.
 """
-import argparse, json, pathlib, subprocess, sys, tomllib
+import argparse, json, pathlib, subprocess, sys, time, tomllib
 from concurrent.futures import ThreadPoolExecutor
 
 ORG = "hemocyte"
@@ -197,7 +197,12 @@ def secure(repos, security, apply):
     if apply and wrong:
         print(f"  changing {', '.join(wrong)}")
         api("POST", f"orgs/{ORG}/code-security/configurations/{security}/attach", {"scope": "selected", "selected_repository_ids": [repos[name] for name in wrong]})
-        wrong = without()
+        # GitHub answers before it's done, which takes some seconds.
+        for _ in range(10):
+            wrong = without()
+            if not wrong:
+                break
+            time.sleep(3)
     for name in repos:
         print(f"  differs  {name}: should have {SECURITY!r}" if name in wrong else f"  ok       {name}")
     return len(wrong)
