@@ -35,6 +35,9 @@ An owner of the organization sets it up, in this order:
 The job needs `environment: release` and the permission `id-token: write`. No other job of the workflow should
 have both.
 
+In a project with pages on [hemocyte.github.io](https://hemocyte.github.io), the last job of the workflow updates
+the site. It uses [another App](documentation.md#the-github-app), which needs a policy for that project too.
+
 ## Blood
 
 `setup-blood` installs the version that `workspace.blood` of a repository names. A newer Blood needs no change

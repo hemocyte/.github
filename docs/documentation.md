@@ -2,7 +2,21 @@
 
 [hemocyte.github.io](https://hemocyte.github.io) shows the pages that each project has in `docs/site/`.
 [Its README](https://github.com/hemocyte/hemocyte.github.io#what-a-project-needs) says what has to be in there.
-The site has the pages of the newest release, so a change on `main` shows up with the next one.
+The site has the pages of the newest release, so a change on `main` shows up with the next one. As long as no
+release has any pages, it shows those on `main`.
+
+## Add a project
+
+1. A repository from the [template](https://github.com/hemocyte/template) has the first pages and both jobs below.
+   For another one, copy `docs/site/` from there and replace "Mytool", "mytool" and "What the program does" in it.
+   Then add the jobs, and give `birgus.toml` an entry for each page with a version in it.
+2. Choose the two colors in `docs/site/site.toml`, replace the logo in `docs/site/mark.svg`, and write the pages.
+   [Run the site](https://github.com/hemocyte/hemocyte.github.io#look-at-it) with your copy to look at them.
+3. Merge that. The pages have to be on `main` before the site can use them.
+4. After the first release, add the project to [projects.toml](https://github.com/hemocyte/hemocyte.github.io/blob/main/projects.toml)
+   of the site, in a pull request there. Before that release, the install commands lead nowhere. When it's merged,
+   the pages are at `https://hemocyte.github.io/NAME/`.
+5. Add a policy for the repository to [the App](#the-github-app), so that each release updates the site.
 
 ## Check the pages in CI
 
