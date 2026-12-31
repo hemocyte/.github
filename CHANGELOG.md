@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.4.0](https://github.com/hemocyte/.github/compare/v0.3.0...v0.4.0) (2026-12-31)
+<!-- birgus: 44f21f5431999588ff0a28670574cede11fefd0b -->
+
+### Features
+
+* protect release branches ([#20](https://github.com/hemocyte/.github/issues/20)) ([99142fe](https://github.com/hemocyte/.github/commit/99142fe614f83a2cf483801aded8a2b521991e95))
+* share rules and skills for agents ([#17](https://github.com/hemocyte/.github/issues/17)) ([eaecb4e](https://github.com/hemocyte/.github/commit/eaecb4ef867ada04f594b2dccc2c4ee83f8eec82))
+* copy the shared rules to other repositories, and check the copies ([#18](https://github.com/hemocyte/.github/issues/18)) ([ff13ad6](https://github.com/hemocyte/.github/commit/ff13ad6243e4380099b06f46c8d46e679760fdf4))
+
 ## [0.3.0](https://github.com/hemocyte/.github/compare/v0.2.0...v0.3.0) (2026-12-31)
 <!-- birgus: 77cc92526158f16ff60368339076fed506cdb3ef -->
 
