@@ -8,6 +8,7 @@ topics = ["blood", "github-actions"]
 
 [birgus]
 description = "A release tool, written in Blood. Checks pull request titles, keeps a release pull request, and makes tags and releases."
+website = "https://hemocyte.github.io/birgus/"
 topics = ["blood", "changelog", "cli", "conventional-commits", "github-actions", "release-automation"]
 
 # Only for the tests of Birgus, with the same rules as the others.
