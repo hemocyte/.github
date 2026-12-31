@@ -11,6 +11,7 @@ GitHub needs that for the default files, and for actions that public repositorie
 | [check-docs](actions/check-docs) | Builds the documentation site with the pages of a pull request, and fails if one is wrong |
 | [update-site](actions/update-site) | Starts the build of the documentation site after a release |
 | [restart-run](actions/restart-run) | Restarts jobs that failed only because GitHub had no machine free |
+| [check-shared](actions/check-shared) | Fails if somebody changed the shared rules or skills for agents by hand |
 
 Use them by the full commit of a release, as GitHub requires here. Dependabot opens pull requests for newer ones.
 
@@ -20,6 +21,18 @@ Use them by the full commit of a release, as GitHub requires here. Dependabot op
 
 They're actions and not whole workflows, so the jobs keep their names, permissions and environments in the
 repository that uses them.
+
+## Rules and skills for agents
+
+The rules in [AGENTS.md](AGENTS.md) between the two comments, and the skills in `.claude/skills` that start with
+`hemocyte-`, are for all repositories. Each has a copy, which names the release it's from. To change one:
+
+1. Change it here, and release that.
+2. Run `scripts/shared open`, which opens a pull request in each repository with an older copy. With names, such as
+   `scripts/shared open pagurus`, it only does those.
+
+A repository gets its first copy with `scripts/shared copy FOLDER`. Then take out what its own `AGENTS.md` says
+twice, and add `check-shared` to its CI.
 
 ## Default files
 

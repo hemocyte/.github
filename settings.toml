@@ -1,5 +1,6 @@
 # The repositories that scripts/settings looks after. The settings themselves are in the script, because
-# they're the same for all of them.
+# they're the same for all of them. scripts/shared also uses the list. `skills = false` is for a repository that
+# only gets the shared rules for agents.
 
 [".github"]
 description = "Shared actions, settings and community files for the repositories of Hemocyte."
@@ -13,6 +14,7 @@ topics = ["blood", "changelog", "cli", "conventional-commits", "github-actions",
 [birgus-test]
 description = "Only for testing Birgus. Don't use anything from it."
 topics = []
+skills = false
 
 ["hemocyte.github.io"]
 description = "The site with the documentation of all projects of Hemocyte."
