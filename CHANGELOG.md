@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/hemocyte/.github/compare/v0.2.0...v0.3.0) (2026-12-31)
+<!-- birgus: 77cc92526158f16ff60368339076fed506cdb3ef -->
+
+### ⚠ BREAKING CHANGES
+
+* remove the actions check-title and release-please ([#11](https://github.com/hemocyte/.github/issues/11)) ([77cc925](https://github.com/hemocyte/.github/commit/77cc92526158f16ff60368339076fed506cdb3ef))
+
 ## [0.2.0](https://github.com/hemocyte/.github/compare/v0.1.0...v0.2.0) (2026-12-31)
 
 
