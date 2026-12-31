@@ -1,0 +1,22 @@
+name: Update the documentation
+description: >-
+  Starts the workflow that builds hemocyte.github.io again, which then has the pages of the newest releases.
+  The job needs the permission id-token: write, and the App has to trust the workflow.
+inputs:
+  client-id:
+    description: The Client ID of the GitHub App that may start workflows of hemocyte.github.io.
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+      id: app
+      with:
+        client-id: ${{ inputs.client-id }}
+        owner: hemocyte
+        repositories: hemocyte.github.io
+        permission-actions: write
+    - shell: bash
+      run: gh workflow run deploy.yml --repo hemocyte/hemocyte.github.io --ref main
+      env:
+        GH_TOKEN: ${{ steps.app.outputs.token }}

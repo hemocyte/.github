@@ -1,0 +1,39 @@
+name: Check the documentation
+description: >-
+  Builds hemocyte.github.io with docs/site of the repository that's checked out, next to the released pages of
+  the other projects. Fails if a page is wrong or a link leads nowhere. Needs no permissions besides contents: read.
+inputs:
+  project:
+    description: The first part of the address of the pages.
+    default: ${{ github.event.repository.name }}
+runs:
+  using: composite
+  steps:
+    - id: site
+      shell: bash
+      run: |
+        git clone --quiet --depth=1 https://github.com/hemocyte/hemocyte.github.io.git "$SITE"
+        echo "node=$(< "$SITE/.node-version")" >> "$GITHUB_OUTPUT"
+      env:
+        SITE: ${{ runner.temp }}/site
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: ${{ steps.site.outputs.node }}
+        package-manager-cache: false
+    # package.json names the exact version of pnpm.
+    - shell: bash
+      working-directory: ${{ runner.temp }}/site
+      run: npm install --global "$(jq --raw-output .packageManager package.json)" # zizmor: ignore[adhoc-packages]
+    - shell: bash
+      working-directory: ${{ runner.temp }}/site
+      run: pnpm install --frozen-lockfile
+    - shell: bash
+      working-directory: ${{ runner.temp }}/site
+      run: pnpm run pull --local "$PROJECT=$GITHUB_WORKSPACE"
+      env:
+        PROJECT: ${{ inputs.project }}
+        GITHUB_TOKEN: ${{ github.token }}
+    # Pages can run code while they're built, so this step gets no token.
+    - shell: bash
+      working-directory: ${{ runner.temp }}/site
+      run: pnpm build
