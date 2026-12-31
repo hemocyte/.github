@@ -63,6 +63,11 @@ class Settings(unittest.TestCase):
             self.assertEqual(len(by_name["ruleset who makes release tags"]["bypass_actors"]), makers)
             self.assertEqual(by_name["ruleset main"]["bypass_actors"], [])
 
+    def test_a_website_is_optional(self):
+        about = {"description": "", "topics": []}
+        self.assertNotIn("homepage", self.settings.for_repo("x", about, None)[0][3])
+        self.assertEqual(self.settings.for_repo("x", {**about, "website": "https://x"}, None)[0][3]["homepage"], "https://x")
+
     def test_security_goes_in_one_request(self):
         attached, sent = {"b"}, []
 

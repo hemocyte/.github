@@ -17,6 +17,8 @@ release has any pages, it shows those on `main`.
    of the site, in a pull request there. Before that release, the install commands lead nowhere. When it's merged,
    the pages are at `https://hemocyte.github.io/NAME/`.
 5. Add a policy for the repository to [the App](#the-github-app), so that each release updates the site.
+6. Give the repository that address as its `website` in [settings.toml](../settings.toml), and run
+   `scripts/settings NAME --apply`. GitHub then shows it next to the description.
 
 ## Check the pages in CI
 
