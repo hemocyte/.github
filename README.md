@@ -48,6 +48,12 @@ To add a repository:
 6. For pages on [hemocyte.github.io](https://hemocyte.github.io), follow
    [docs/documentation.md](docs/documentation.md).
 
+## Problems with Blood
+
+The [issues with the label `blood`](https://github.com/hemocyte/.github/issues?q=label%3Ablood) are the problems
+with Blood that our projects ran into. If one is reported to Blood, `scripts/blood-issues` looks at it every day
+and writes the news on our issue.
+
 ## Work on this repository
 
 `scripts/check` runs the tests and checks the workflows. It needs Linux on x86-64 and Python 3.11 or newer.
