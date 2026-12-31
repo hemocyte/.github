@@ -1,0 +1,31 @@
+name: Blood issues
+
+# Writes a comment on our issue about a problem with Blood when something happened to the one that we reported.
+on:
+  schedule:
+    - cron: '23 6 * * *'
+  # To try it, and for the first time, when it makes the label.
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: blood-issues
+  cancel-in-progress: false
+
+jobs:
+  look:
+    name: Look for news
+    if: github.repository == 'hemocyte/.github' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read # to check out
+      issues: write # to comment, and to make the label
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: scripts/blood-issues --comment
+        env:
+          GH_TOKEN: ${{ github.token }}

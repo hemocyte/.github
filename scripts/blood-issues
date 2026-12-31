@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""Looks for news about the problems with Blood that we reported, and writes it on our issues.
+
+    scripts/blood-issues            only shows the news
+    scripts/blood-issues --comment  also writes it on our issues, and makes the label if it's missing
+
+Our issues are the open ones here with the label `blood`. One that's reported has a line like this:
+
+    **Blood's issue:** `anomalyco/blood#12764`
+
+The workflow blood-issues.yml runs it every day. Its comments never repeat what others wrote, and have the number
+in backticks, so that nothing shows up in Blood's repository.
+"""
+import argparse, datetime, json, re, subprocess, sys
+
+OURS, BLOOD = "hemocyte/.github", "anomalyco/blood"
+LABEL = "blood"
+OUR_LOGIN = "mschieller"  # Who posts for us there. What we did ourselves is no news.
+BOT = "github-actions[bot]"
+LINE = re.compile(rf"^\*\*Blood's issue:\*\* `{re.escape(BLOOD)}#(\d+)`", re.M)
+SEEN = re.compile(r"<!-- seen until (\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ) -->")
+# Blood closes an issue with one of these if nobody answers for a week.
+WAITING = {"needs-repro": "They need an example that shows it", "needs-retest": "They want a test on a newer version"}
+DAYS = 7
+
+
+def gh(*args, body=None):
+    done = subprocess.run(["gh", "api", *args, *(["--input", "-"] if body else [])], input=json.dumps(body) if body else None, capture_output=True, text=True)
+    if done.returncode:
+        raise RuntimeError(f"{args[-1]}: {done.stderr.strip()}")
+    return json.loads(done.stdout) if done.stdout.strip() else None
+
+
+def pages(path):
+    return [item for page in gh("--paginate", "--slurp", f"{path}{'&' if '?' in path else '?'}per_page=100") for item in page]
+
+
+def reported(issue):
+    """The number of Blood's issue, if ours has one."""
+    found = LINE.search((issue["body"] or "").replace("\r\n", "\n"))
+    return int(found[1]) if found else None
+
+
+def seen_until(issue, comments):
+    """The time of the last news that we wrote about, or when our issue was made."""
+    times = [found[1] for c in comments if c["user"] and c["user"]["login"] == BOT for found in SEEN.finditer(c["body"] or "")]
+    return max([issue["created_at"], *times])
+
+
+def news(events, since):
+    """What others did after that time, one line each, and the time of the last one. GitHub's times sort as text."""
+    lines, last = [], since
+    for event in events:
+        when, who = event.get("created_at"), (event.get("actor") or event.get("user") or {}).get("login", "ghost")
+        if not when or when <= since or who == OUR_LOGIN:
+            continue
+        kind, day = event["event"], when[:10]
+        if kind == "commented":
+            line = f"`{who}` wrote a comment."
+        elif kind == "labeled" and event["label"]["name"] in WAITING:
+            name = event["label"]["name"]
+            until = datetime.date.fromisoformat(day) + datetime.timedelta(DAYS)
+            line = f"It got the label `{name}`. {WAITING[name]}, and can close it without an answer by {until}."
+        elif kind == "closed":
+            reason = {"completed": " as fixed", "not_planned": " as not planned", "duplicate": " as a duplicate"}
+            line = f"It was closed{reason.get(event.get('state_reason'), '')}."
+        elif kind == "reopened":
+            line = "It was opened again."
+        else:
+            continue
+        lines.append(f"- {day}: {line}")
+        last = max(last, when)
+    return lines, last
+
+
+def comment(number, lines, last):
+    return "\n".join([f"News about `{BLOOD}#{number}`:", "", *lines, "",
+                      f"`gh issue view {number} --repo {BLOOD} --comments` shows it. The skill `hemocyte-blood` says what to do now.",
+                      "", f"<!-- seen until {last} -->"])
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--comment", action="store_true")
+    write = parser.parse_args().comment
+    if write and LABEL not in {label["name"] for label in pages(f"repos/{OURS}/labels")}:
+        gh("--method", "POST", f"repos/{OURS}/labels", body={"name": LABEL, "color": "b60205", "description": "A problem with Blood or its packages"})
+        print("made the label")
+    failed = False
+    for issue in pages(f"repos/{OURS}/issues?state=open&labels={LABEL}"):
+        number = reported(issue)
+        if number is None or "pull_request" in issue:
+            continue
+        # One that's gone must not stop the others.
+        try:
+            since = seen_until(issue, pages(f"repos/{OURS}/issues/{issue['number']}/comments"))
+            lines, last = news(pages(f"repos/{BLOOD}/issues/{number}/timeline"), since)
+            print(f"#{issue['number']}, {BLOOD}#{number}: {len(lines)} new", *lines, sep="\n  ")
+            if lines and write:
+                gh("--method", "POST", f"repos/{OURS}/issues/{issue['number']}/comments", body={"body": comment(number, lines, last)})
+        except RuntimeError as problem:
+            failed = True
+            print(f"#{issue['number']}: {problem}", file=sys.stderr)
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
