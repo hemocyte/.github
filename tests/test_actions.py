@@ -1,5 +1,5 @@
 """Tests for the scripts in the actions, and for scripts/settings. They don't use GitHub."""
-import contextlib, importlib.machinery, importlib.util, io, pathlib, subprocess, sys, unittest
+import contextlib, importlib.machinery, importlib.util, io, pathlib, sys, unittest
 from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -11,19 +11,6 @@ def load(path):
     module = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
     loader.exec_module(module)
     return module
-
-
-class Title(unittest.TestCase):
-    def check(self, title):
-        return subprocess.run([ROOT / "actions/check-title/check-title", title], capture_output=True).returncode == 0
-
-    def test_good(self):
-        for title in ("fix: a", "feat!: drop b", "ci(release): c", "build(deps/x.y-z)!: d", "fix: `a` $(b)"):
-            self.assertTrue(self.check(title), title)
-
-    def test_bad(self):
-        for title in ("", "Fix: a", "fix a", "fix:a", "fix: ", "fix:  a", "feature: a", "fix(): a", "fix: a\nb", " fix: a"):
-            self.assertFalse(self.check(title), title)
 
 
 class Restart(unittest.TestCase):

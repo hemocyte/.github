@@ -8,16 +8,14 @@ GitHub needs that for the default files, and for actions that public repositorie
 | Action | What it does |
 | --- | --- |
 | [setup-blood](actions/setup-blood) | Installs the version of Blood that `workspace.blood` names, on Linux and macOS |
-| [check-title](actions/check-title) | Fails if the title of a pull request isn't a conventional commit |
 | [check-docs](actions/check-docs) | Builds the documentation site with the pages of a pull request, and fails if one is wrong |
 | [update-site](actions/update-site) | Starts the build of the documentation site after a release |
-| [release-please](actions/release-please) | Keeps the pull request of a release, makes the tag, and finds the draft to add files to |
 | [restart-run](actions/restart-run) | Restarts jobs that failed only because GitHub had no machine free |
 
 Use them by the full commit of a release, as GitHub requires here. Dependabot opens pull requests for newer ones.
 
 ```yaml
-- uses: hemocyte/.github/actions/check-title@0123456789abcdef0123456789abcdef01234567 # v0.1.0
+- uses: hemocyte/.github/actions/setup-blood@0123456789abcdef0123456789abcdef01234567 # v0.1.0
 ```
 
 They're actions and not whole workflows, so the jobs keep their names, permissions and environments in the

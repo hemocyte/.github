@@ -4,9 +4,6 @@ A repository releases with [Birgus](https://github.com/hemocyte/birgus), which `
 the commits on `main` and keeps a pull request open with the next version and the changelog. Merging that makes
 the tag and the release. What happens after that, such as building programs, is in the repository itself.
 
-A repository without `birgus.toml` still uses [release-please](https://github.com/googleapis/release-please), which
-does the same.
-
 ## The GitHub App
 
 Each repository has a private GitHub App of its own, because CI wouldn't start on a pull request from the
@@ -19,8 +16,7 @@ An owner of the organization sets it up, in this order:
 
 1. Run `scripts/settings NAME --apply`. It makes the environment `release`, which only `main` can use.
 2. Make the App in the settings of the organization, under "Developer settings". It has no webhook, can be
-   installed "Only on this account", and can read and write contents and pull requests. With release-please, it
-   also has to read and write issues.
+   installed "Only on this account", and can read and write contents and pull requests.
 3. Install it on this one repository.
 4. Under "Credentials" and "Workload federation", add a policy with these values:
    - the repository, the workflow file `.github/workflows/release.yml` and the branch `main`
