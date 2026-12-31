@@ -9,6 +9,11 @@ topics = ["blood", "github-actions"]
 description = "A release tool, written in Blood. Checks pull request titles, keeps a release pull request, and makes tags and releases."
 topics = ["blood", "changelog", "cli", "conventional-commits", "github-actions", "release-automation"]
 
+# Only for the tests of Birgus, with the same rules as the others.
+[birgus-test]
+description = "Only for testing Birgus. Don't use anything from it."
+topics = []
+
 ["hemocyte.github.io"]
 description = "The site with the documentation of all projects of Hemocyte."
 website = "https://hemocyte.github.io/"
