@@ -21,10 +21,23 @@ CHECK = {"context": "CI passed", "integration_id": 15368}  # From GitHub Actions
 OWNER = {"actor_type": "RepositoryRole", "actor_id": 5, "bypass_mode": "always"}  # The admins, so only the owner.
 # v1.2.3, and cli-v1.2.3 in a repository with several packages.
 TAGS = {"ref_name": {"include": ["refs/tags/v*", "refs/tags/*-v*"], "exclude": []}}
+# release/1.2, and release/cli-1.2, for patches of an older version. The release workflow releases from them.
+RELEASE_BRANCHES = {"ref_name": {"include": ["refs/heads/release/*"], "exclude": []}}
 
 BY_HAND = f"""GitHub has no API for these, so look at them yourself:
   - https://github.com/organizations/{ORG}/settings/interaction_limits
     A contributor with 1 merged pull request in a repository has no limit there."""
+
+
+def only_by_pull_request(**check):
+    """The rules for a branch that only changes by squashed pull requests with a green CI."""
+    return [
+        {"type": "non_fast_forward"}, {"type": "required_linear_history"},
+        {"type": "pull_request", "parameters": {
+            "allowed_merge_methods": ["squash"], "required_approving_review_count": 0, "dismiss_stale_reviews_on_push": False,
+            "require_code_owner_review": False, "require_last_push_approval": False, "required_review_thread_resolution": False}},
+        {"type": "required_status_checks", "parameters": {"required_status_checks": [CHECK], "strict_required_status_checks_policy": False, **check}},
+    ]
 
 
 def for_org(security):
@@ -76,14 +89,16 @@ def for_repo(name, about, app):
         ("ruleset main", "RULESET", f"{repo}/rulesets", {
             "name": "main", "target": "branch", "enforcement": "active", "bypass_actors": [],
             "conditions": {"ref_name": {"include": ["refs/heads/main"], "exclude": []}},
-            "rules": [
-                {"type": "deletion"}, {"type": "non_fast_forward"}, {"type": "required_linear_history"},
-                {"type": "pull_request", "parameters": {
-                    "allowed_merge_methods": ["squash"], "required_approving_review_count": 0, "dismiss_stale_reviews_on_push": False,
-                    "require_code_owner_review": False, "require_last_push_approval": False, "required_review_thread_resolution": False}},
-                {"type": "required_status_checks", "parameters": {"required_status_checks": [CHECK], "strict_required_status_checks_policy": False}},
-            ],
+            "rules": [{"type": "deletion"}, *only_by_pull_request()],
         }),
+        # A new branch has no CI run yet, so the check only counts after that.
+        ("ruleset release branches", "RULESET", f"{repo}/rulesets", {
+            "name": "release branches", "target": "branch", "enforcement": "active", "bypass_actors": [], "conditions": RELEASE_BRANCHES,
+            "rules": only_by_pull_request(do_not_enforce_on_create=True)}),
+        # Otherwise anyone who can push could release their own code from a new one.
+        ("ruleset who makes release branches", "RULESET", f"{repo}/rulesets", {
+            "name": "who makes release branches", "target": "branch", "enforcement": "active", "bypass_actors": [OWNER], "conditions": RELEASE_BRANCHES,
+            "rules": [{"type": "creation"}, {"type": "deletion"}]}),
         ("ruleset who makes release tags", "RULESET", f"{repo}/rulesets", {
             "name": "who makes release tags", "target": "tag", "enforcement": "active", "bypass_actors": makers, "conditions": TAGS,
             "rules": [{"type": "creation"}]}),

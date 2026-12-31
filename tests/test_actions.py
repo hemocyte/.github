@@ -62,6 +62,9 @@ class Settings(unittest.TestCase):
             by_name = {name: values for name, _, _, values in self.settings.for_repo("x", about, app)}
             self.assertEqual(len(by_name["ruleset who makes release tags"]["bypass_actors"]), makers)
             self.assertEqual(by_name["ruleset main"]["bypass_actors"], [])
+            self.assertEqual(by_name["ruleset release branches"]["bypass_actors"], [])
+            # The App never makes one.
+            self.assertEqual(by_name["ruleset who makes release branches"]["bypass_actors"], [self.settings.OWNER])
 
     def test_a_website_is_optional(self):
         about = {"description": "", "topics": []}
@@ -109,7 +112,7 @@ class Settings(unittest.TestCase):
                 mock.patch.object(self.settings.time, "sleep"), contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(self.settings.main(), 1)
         self.assertEqual([path for _, path in writes if path.endswith("/attach")], [writes[-1][1]])
-        self.assertEqual(sum(path.endswith("/rulesets") for _, path in writes), 6)
+        self.assertEqual(sum(path.endswith("/rulesets") for _, path in writes), 10)
         permissions = [path for _, path in writes if path.startswith("orgs/hemocyte/actions/permissions")]
         self.assertEqual(permissions[:2], ["orgs/hemocyte/actions/permissions", "orgs/hemocyte/actions/permissions/selected-actions"])
 
