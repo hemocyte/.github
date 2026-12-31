@@ -6,6 +6,8 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+      # Our own actions don't need the wait.
+      exclude: ['hemocyte/*']
     commit-message:
       prefix: ci
     groups:
