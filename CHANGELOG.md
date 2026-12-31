@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/hemocyte/.github/compare/v0.1.0...v0.2.0) (2026-12-31)
+
+
+### Features
+
+* add actions that check and update the documentation ([#8](https://github.com/hemocyte/.github/issues/8)) ([eaf3875](https://github.com/hemocyte/.github/commit/eaf387530af83c7c62f6d9a2b05cebbbba6d3d0c))
+
 ## 0.1.0 (2026-12-30)
 
 
