@@ -14,7 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 ORG = "hemocyte"
 # What every repository may use, next to GitHub's own actions and those in this organization.
-ACTIONS = ["anomalyco/blood/.github/actions/setup-blood@*", "googleapis/release-please-action@*"]
+ACTIONS = ["anomalyco/blood/.github/actions/setup-blood@*"]
 SECURITY = "GitHub recommended"  # A security configuration that GitHub keeps up to date.
 
 CHECK = {"context": "CI passed", "integration_id": 15368}  # From GitHub Actions, and not from another app.
@@ -59,7 +59,7 @@ def for_repo(name, about, app):
             "has_wiki": False,
             "delete_branch_on_merge": True,
             "allow_squash_merge": True, "allow_merge_commit": False, "allow_rebase_merge": False,
-            # release-please reads the commits, so only the title that CI checks gets into them.
+            # Birgus reads the commits, so only the title that CI checks gets into them.
             "squash_merge_commit_title": "PR_TITLE", "squash_merge_commit_message": "BLANK",
         }),
         ("topics", "PUT", f"{repo}/topics", {"names": about["topics"]}),
