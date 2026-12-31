@@ -1,6 +1,6 @@
 name: Release
 
-# release-please keeps a pull request with the next version. When that's merged, it makes the tag and the
+# Birgus keeps a pull request with the next version. When that's merged, it makes the tag and the
 # release. docs/releasing.md has more.
 on:
   push:
@@ -16,7 +16,7 @@ concurrency:
   queue: max
 
 jobs:
-  release-please:
+  birgus:
     name: Release pull request, tag and release
     # The variable is there once the GitHub App is.
     if: >-
@@ -28,14 +28,21 @@ jobs:
     environment: release
     permissions:
       id-token: write # to log in as the App
+      contents: read # to check out
     steps:
       - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         id: app
         with:
           client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
           permission-contents: write
-          permission-issues: write
           permission-pull-requests: write
-      - uses: $/actions/release-please
+      # The newest main, also when this run had to wait.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: hemocyte/birgus@901329f09018b79c5fab6bb3f5433ad86eb44413 # v0.1.0
+        with:
+          command: release
           token: ${{ steps.app.outputs.token }}
