@@ -9,11 +9,6 @@ topics = ["blood", "github-actions"]
 description = "A release tool, written in Blood. Checks pull request titles, keeps a release pull request, and makes tags and releases."
 topics = ["blood", "changelog", "cli", "conventional-commits", "github-actions", "release-automation"]
 
-# Only for the tests of Birgus. Remove it here when the repository is deleted.
-[birgus-test]
-description = "Only for testing Birgus. It will be deleted, so don't use anything from it."
-topics = []
-
 ["hemocyte.github.io"]
 description = "The site with the documentation of all projects of Hemocyte."
 topics = ["astro", "documentation", "starlight"]
