@@ -52,6 +52,22 @@ jobs:
           echo "$version"
           [[ "$version" == "blood 0.0.27 "* ]]
 
+  docs:
+    name: Documentation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      # This repository has no pages of its own.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: hemocyte/pagurus
+          persist-credentials: false
+      - uses: $/actions/check-docs
+        with:
+          project: pagurus
+
   title:
     name: Title of the pull request
     if: github.event_name == 'pull_request'
@@ -66,7 +82,7 @@ jobs:
   passed:
     name: CI passed
     if: always()
-    needs: [check, blood, title]
+    needs: [check, blood, docs, title]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
@@ -84,5 +100,6 @@ jobs:
           }
           expect check true
           expect blood true
+          expect docs true
           expect title "$PULL_REQUEST"
           exit "$status"

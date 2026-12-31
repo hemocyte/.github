@@ -9,6 +9,8 @@ GitHub needs that for the default files, and for actions that public repositorie
 | --- | --- |
 | [setup-blood](actions/setup-blood) | Installs the version of Blood that `workspace.blood` names, on Linux and macOS |
 | [check-title](actions/check-title) | Fails if the title of a pull request isn't a conventional commit |
+| [check-docs](actions/check-docs) | Builds the documentation site with the pages of a pull request, and fails if one is wrong |
+| [update-site](actions/update-site) | Starts the build of the documentation site after a release |
 | [release-please](actions/release-please) | Keeps the pull request of a release, makes the tag, and finds the draft to add files to |
 | [restart-run](actions/restart-run) | Restarts jobs that failed only because GitHub had no machine free |
 
@@ -45,6 +47,8 @@ To add a repository:
 3. Make it public. On GitHub's free plan, private repositories have no rulesets.
 4. Run `scripts/settings NAME --apply`.
 5. For releases, follow [docs/releasing.md](docs/releasing.md).
+6. For pages on [hemocyte.github.io](https://hemocyte.github.io), follow
+   [docs/documentation.md](docs/documentation.md).
 
 ## Work on this repository
 
