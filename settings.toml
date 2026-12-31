@@ -11,14 +11,17 @@ topics = ["blood", "changelog", "cli", "conventional-commits", "github-actions",
 
 ["hemocyte.github.io"]
 description = "The site with the documentation of all projects of Hemocyte."
+website = "https://hemocyte.github.io/"
 topics = ["astro", "documentation", "starlight"]
 
 [limulus]
 description = "Finds mistakes in shell scripts. A fast port of ShellCheck to Blood, as a program and a library."
+website = "https://hemocyte.github.io/limulus/"
 topics = ["blood", "cli", "linter", "shell", "shellcheck", "static-analysis"]
 
 [pagurus]
 description = "Finds mistakes and bad practices in Dockerfiles. A fast port of hadolint to Blood, with the shell checks built in."
+website = "https://hemocyte.github.io/pagurus/"
 topics = ["blood", "cli", "docker", "dockerfile", "hadolint", "linter", "static-analysis"]
 
 [template]
@@ -28,4 +31,5 @@ template = true
 
 [vein]
 description = "A small, fast terminal for Ubuntu and macOS, written in Blood."
+website = "https://hemocyte.github.io/vein/"
 topics = ["blood", "linux", "macos", "terminal", "terminal-emulator"]

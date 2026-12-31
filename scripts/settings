@@ -32,6 +32,7 @@ def for_org(security):
     org = f"orgs/{ORG}"
     return [
         ("organization", "PATCH", org, {
+            "blog": "https://hemocyte.github.io/",  # GitHub's name for the website.
             "default_repository_permission": "read", "members_can_create_repositories": False,
             "deploy_keys_enabled_for_repositories": False,
         }),
@@ -55,6 +56,8 @@ def for_repo(name, about, app):
     return [
         ("repository", "PATCH", repo, {
             "description": about["description"],
+            # GitHub says null or "" for none, so it only counts if there is one.
+            **({"homepage": about["website"]} if "website" in about else {}),
             "is_template": about.get("template", False),
             "has_wiki": False,
             "delete_branch_on_merge": True,
