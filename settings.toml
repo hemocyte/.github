@@ -14,6 +14,10 @@ topics = ["blood", "changelog", "cli", "conventional-commits", "github-actions",
 description = "Only for testing Birgus. It will be deleted, so don't use anything from it."
 topics = []
 
+["hemocyte.github.io"]
+description = "The site with the documentation of all projects of Hemocyte."
+topics = ["astro", "documentation", "starlight"]
+
 [limulus]
 description = "Finds mistakes in shell scripts. A fast port of ShellCheck to Blood, as a program and a library."
 topics = ["blood", "cli", "linter", "shell", "shellcheck", "static-analysis"]
