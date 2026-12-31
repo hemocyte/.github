@@ -1,0 +1,9 @@
+name: Check the shared rules
+description: >-
+  Fails if the shared rules in AGENTS.md or the shared skills were changed by hand. Check out the repository first.
+  It compares them with the release that they name, so a newer version of this action doesn't need newer copies.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: '"$GITHUB_ACTION_PATH/../../scripts/shared" check "$GITHUB_WORKSPACE"'

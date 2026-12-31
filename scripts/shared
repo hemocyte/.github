@@ -1,0 +1,190 @@
+#!/usr/bin/env python3
+"""Copies the shared rules and skills for agents into the other repositories, and checks the copies.
+
+    scripts/shared copy FOLDER   writes them into a checkout, also for the first time
+    scripts/shared check FOLDER  fails if a copy there isn't the one of the release that it names
+    scripts/shared open NAME...  opens a pull request in these repositories, or in all that have an older copy
+
+It always takes them from a release: the part of AGENTS.md between the two comments, and the skills in
+.claude/skills that start with `hemocyte-`. The first comment of a copy names the release.
+"""
+import argparse, json, pathlib, re, shutil, subprocess, sys, tempfile, tomllib
+
+ORG = "hemocyte"
+SOURCE = f"https://github.com/{ORG}/.github.git"
+BLOCK = re.compile(r"^<!-- hemocyte shared rules.*?^<!-- end of the hemocyte shared rules -->$", re.M | re.S)
+VERSION = re.compile(r"<!-- hemocyte shared rules, version (\d+\.\d+\.\d+)\. ")
+SKILLS = "### Skills\n"
+
+
+class Problem(Exception):
+    pass
+
+
+def run(*command, folder=None):
+    done = subprocess.run(command, cwd=folder, capture_output=True, text=True)
+    if done.returncode:
+        raise Problem(f"{' '.join(command[:3])} failed\n{done.stderr.strip()}")
+    return done.stdout.strip()
+
+
+def find_block(folder):
+    """The shared rules in a folder's AGENTS.md, or nothing."""
+    file = folder / "AGENTS.md"
+    found = BLOCK.findall(file.read_text()) if file.exists() else []
+    if len(found) > 1:
+        raise Problem("AGENTS.md has the shared rules more than once")
+    return found[0] if found else None
+
+
+def version_of(folder):
+    """The release that a copy names, or nothing if there's no copy."""
+    block = find_block(folder)
+    if block is None:
+        return None
+    named = VERSION.match(block)
+    if not named:
+        raise Problem("the shared rules in AGENTS.md don't say which version they are")
+    return named[1]
+
+
+def block_for(source, version, skills):
+    """What a copy of this version looks like. Without skills, it leaves out the part about them."""
+    block = find_block(source)
+    if block is None:
+        raise Problem(f"{version} has no shared rules")
+    lines = block.split("\n")
+    lines[0] = f"<!-- hemocyte shared rules, version {version}. Change them in {ORG}/.github, not here. -->"
+    block = "\n".join(lines)
+    if not skills:
+        block = block[:block.index(SKILLS)].rstrip() + "\n" + lines[-1]
+    return block
+
+
+def skill_files(folder):
+    """Each file of the shared skills, by its path in the repository."""
+    return {str(file.relative_to(folder)): file.read_bytes()
+            for skill in (folder / ".claude/skills").glob("hemocyte-*") for file in skill.rglob("*") if file.is_file()}
+
+
+def copy(source, version, target, skills):
+    file = target / "AGENTS.md"
+    text = file.read_text() if file.exists() else "# Instructions for agents\n"
+    block = block_for(source, version, skills)
+    # A function, because a text could have a backslash that means something here.
+    file.write_text(BLOCK.sub(lambda _: block, text) if find_block(target) else f"{text.rstrip()}\n\n{block}\n")
+    for old in (target / ".claude/skills").glob("hemocyte-*"):
+        shutil.rmtree(old)
+    if skills:
+        for path, content in skill_files(source).items():
+            (target / path).parent.mkdir(parents=True, exist_ok=True)
+            (target / path).write_bytes(content)
+
+
+def differences(source, version, target):
+    """What isn't as in the release. A repository without the part about skills has none of them."""
+    block = find_block(target)
+    skills = SKILLS in block
+    want, have = skill_files(source) if skills else {}, skill_files(target)
+    found = [] if block == block_for(source, version, skills) else ["AGENTS.md, in the shared rules"]
+    return found + sorted(path for path in want.keys() | have.keys() if want.get(path) != have.get(path))
+
+
+def fetch(version, folder):
+    """The files of a release. Nobody can change its tag later."""
+    run("git", "-c", "advice.detachedHead=false", "clone", "--quiet", "--depth", "1", "--branch", f"v{version}", SOURCE, str(folder))
+    return folder
+
+
+def newest():
+    tag = run("gh", "api", f"repos/{ORG}/.github/releases/latest", "--jq", ".tag_name")
+    if not re.fullmatch(r"v\d+\.\d+\.\d+", tag):
+        raise Problem(f"the newest release is {tag!r}")
+    return tag[1:]
+
+
+def check(target, work):
+    version = version_of(target)
+    if version is None:
+        raise Problem("AGENTS.md has no shared rules")
+    wrong = differences(fetch(version, work / "source"), version, target)
+    if wrong:
+        raise Problem("\n  ".join([f"these differ from version {version}:", *wrong,
+                                   f"Change them in {ORG}/.github, and get a new version with scripts/shared there."]))
+    print(f"the shared rules and skills are those of {version}")
+
+
+def wants_skills(source, name):
+    return tomllib.loads((source / "settings.toml").read_text()).get(name, {}).get("skills", True)
+
+
+def open_one(name, source, version, work):
+    """Opens the pull request of a repository, and says what it did."""
+    target = work / name
+    run("gh", "repo", "clone", f"{ORG}/{name}", str(target), "--", "--quiet", "--depth", "1")
+    old = version_of(target)
+    if old is None:
+        return "has no copy yet. The first one is by hand, with `copy`, because its own rules may say the same"
+    copy(source, version, target, wants_skills(source, name))
+    if not run("git", "status", "--porcelain", folder=target):
+        return f"has {version}"
+    branch = f"chore/shared-rules-{version}"
+    if run("git", "ls-remote", "origin", f"refs/heads/{branch}", folder=target):
+        return f"has a branch {branch} already"
+    if not run("git", "config", "user.email", folder=target).endswith("@users.noreply.github.com"):
+        raise Problem("Git isn't set to a noreply address, and the commit will be public")
+    title = f"chore: update the shared rules for agents to {version}"
+    run("git", "add", "--all", folder=target)
+    run("git", "commit", "--quiet", "--message", title, folder=target)
+    run("git", "push", "--quiet", "origin", f"HEAD:refs/heads/{branch}", folder=target)
+    body = (f"`scripts/shared` in [{ORG}/.github](https://github.com/{ORG}/.github) made this. It moves the copy of the shared "
+            f"rules and skills from {old} to {version}.\n\n[What changed](https://github.com/{ORG}/.github/compare/v{old}...v{version})")
+    return run("gh", "pr", "create", "--repo", f"{ORG}/{name}", "--head", branch, "--base", "main", "--title", title, "--body", body, folder=target)
+
+
+def open_all(names, work):
+    version = newest()
+    source = fetch(version, work / "source")
+    known = [name for name in tomllib.loads((source / "settings.toml").read_text()) if name != ".github"]
+    for name in names:
+        if name not in known:
+            raise Problem(f"there's no {name} in settings.toml that could have a copy")
+    failed = False
+    for name in names or known:
+        try:
+            print(f"{name}: {open_one(name, source, version, work)}")
+        except Problem as problem:
+            failed = True
+            print(f"{name}: {problem}", file=sys.stderr)
+    return failed
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(dest="command", required=True)
+    for name in ("copy", "check"):
+        commands.add_parser(name).add_argument("folder", type=pathlib.Path)
+    commands.choices["copy"].add_argument("--no-skills", action="store_true", help="for a repository that only gets the rules")
+    commands.add_parser("open").add_argument("names", nargs="*", metavar="NAME")
+    options = parser.parse_args()
+    if options.command != "open" and not options.folder.is_dir():
+        parser.error(f"there's no folder {options.folder}")
+    with tempfile.TemporaryDirectory() as made:
+        work = pathlib.Path(made)
+        try:
+            if options.command == "check":
+                check(options.folder, work)
+            elif options.command == "copy":
+                version = newest()
+                copy(fetch(version, work / "source"), version, options.folder, not options.no_skills)
+                print(f"copied {version}")
+            else:
+                return 1 if open_all(options.names, work) else 0
+        except Problem as problem:
+            print(f"shared: {problem}", file=sys.stderr)
+            return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
