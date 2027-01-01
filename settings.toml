@@ -32,6 +32,10 @@ description = "Finds mistakes and bad practices in Dockerfiles. A fast port of h
 website = "https://hemocyte.github.io/pagurus/"
 topics = ["blood", "cli", "docker", "dockerfile", "hadolint", "linter", "static-analysis"]
 
+[plasma]
+description = "Packages in Blood that the programs of Hemocyte share, such as the command that updates a program."
+topics = ["blood", "library"]
+
 [template]
 description = "A start for new projects in Blood, with CI, releases and the rules of Hemocyte."
 topics = ["blood", "template"]
