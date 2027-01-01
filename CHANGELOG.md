@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/hemocyte/.github/compare/v0.4.0...v0.5.0) (2027-01-01)
+<!-- birgus: cc714d9f597ca3f5c03ff34c02feb2a73b95af67 -->
+
+### Features
+
+* measure the speed page again for each release ([#50](https://github.com/hemocyte/.github/issues/50)) ([cc714d9](https://github.com/hemocyte/.github/commit/cc714d9f597ca3f5c03ff34c02feb2a73b95af67))
+
 ## [0.4.0](https://github.com/hemocyte/.github/compare/v0.3.0...v0.4.0) (2026-12-31)
 <!-- birgus: 44f21f5431999588ff0a28670574cede11fefd0b -->
 
