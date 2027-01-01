@@ -38,6 +38,44 @@ have both.
 In a project with pages on [hemocyte.github.io](https://hemocyte.github.io), the last job of the workflow updates
 the site. It uses [another App](documentation.md#the-github-app), which needs a policy for that project too.
 
+## The speed page
+
+A project with a page `speed` measures it again right before each release:
+
+1. Wait until the pull request of the release has everything. Check out its branch `birgus/release`, which has the
+   new version already, and build the program the way it's released.
+2. Run the command that the project's `docs/releasing.md` names, on a computer that does nothing else. It writes
+   the numbers, the version and the date into the page.
+3. Put the page on a branch from the newest `main`, and open a pull request such as `docs: measure 0.4.0`.
+4. Merge that, run the job `Speed page` of the release again, and merge the release.
+
+If the program changes after that, measure it again. If a fix is urgent, release it first, and measure after it.
+
+This job in `ci.yml` is the reminder. Don't add it to `CI passed`, because it shouldn't stop a release:
+
+```yaml
+speed:
+  name: Speed page
+  if: github.head_ref == 'birgus/release' && github.event.pull_request.head.repo.full_name == github.repository
+  runs-on: ubuntu-24.04
+  timeout-minutes: 5
+  permissions:
+    contents: read
+  steps:
+    - uses: actions/checkout@0123456789abcdef0123456789abcdef01234567 # v7.0.1
+      with:
+        ref: main # so that a new run sees the newest page
+        persist-credentials: false
+    - run: |
+        version=${TITLE#chore: release }
+        if ! grep --quiet --fixed-strings "Mytool $version" docs/site/speed.mdx; then
+          echo "::error file=docs/site/speed.mdx::The numbers aren't from $version. docs/releasing.md says how to measure it"
+          exit 1
+        fi
+      env:
+        TITLE: ${{ github.event.pull_request.title }}
+```
+
 ## Blood
 
 `setup-blood` installs the version that `workspace.blood` of a repository names. A newer Blood needs no change
