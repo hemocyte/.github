@@ -23,12 +23,16 @@ What counts for all repositories, and why. Decisions about one project are in it
 - **Birgus makes them.** The maintainer decides when, by merging the pull request of the release.
 - **Each project has its own GitHub App for releases**, without a stored key. A problem in one project then
   can't release another.
+- **Each release gets its speed measured**, by hand, because the computers of GitHub vary too much and have no
+  graphics card. CI only reminds, so that an urgent fix doesn't have to wait.
 - **Released files can't be changed.** A mistake is fixed with a new version.
 
 ## Documentation
 
 - **One site for all projects**, in its own repository. It fetches the pages of the newest release, so that
   they match the program people have.
+- **The speed page is from `main`**, because it names the version that was measured. New numbers don't need a
+  release then.
 - **Each project owns its pages.** The site owns the look, so that one project can't break another.
 
 ## Agents

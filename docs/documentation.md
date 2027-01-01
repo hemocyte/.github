@@ -3,7 +3,8 @@
 [hemocyte.github.io](https://hemocyte.github.io) shows the pages that each project has in `docs/site/`.
 [Its README](https://github.com/hemocyte/hemocyte.github.io#what-a-project-needs) says what has to be in there.
 The site has the pages of the newest release, so a change on `main` shows up with the next one. As long as no
-release has any pages, it shows those on `main`.
+release has any pages, it shows those on `main`. The page `speed` is always from `main`, and shows up with the
+next build of the site, which is once a day and after each release.
 
 ## Add a project
 
